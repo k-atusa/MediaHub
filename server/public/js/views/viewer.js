@@ -2,7 +2,7 @@
 import { AppRouter } from '../core/router.js';
 import { Drive } from '../core/drive.js';
 import { Adapter } from '../core/adapter.js';
-import { SafeSession, ShowNotice, ShowConfirmModal, FormatBytes, EscapeHtml, ToHex, FromHex, GetObjPid, GetKind, GetMime, OrderFileEntries } from '../core/utils.js';
+import { SafeSession, ShowNotice, ShowConfirmModal, FormatBytes, EscapeHtml, ToHex, FromHex, GetObjPid, GetKind, GetMime, OrderFileEntries, DownloadProgressController } from '../core/utils.js';
 
 // Media view controller
 class ViewerViewService {
@@ -622,13 +622,15 @@ class ViewerViewService {
 
     // Trigger download of decrypted media blob
     async downloadCurrentFile() {
-        if (this.currentBlobUrl) { // download via blob URL
+        if (this.currentBlobUrl) { // download via cached blob URL
+            const toast = new DownloadProgressController(this.fileName);
             const a = document.createElement('a');
             a.href = this.currentBlobUrl;
             a.download = this.fileName;
             document.body.appendChild(a);
             a.click();
             a.remove();
+            toast.update({ phase: 'complete', loaded: this.origSize, total: this.origSize, percent: 100 });
             return;
         }
 
