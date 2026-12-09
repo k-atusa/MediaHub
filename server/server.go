@@ -380,7 +380,7 @@ func serveTrim(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(fmt.Sprintf("Trimmed %d files (%d orphan PIDs removed, %d PIDs kept)", deleted, deleteUnique, keepUnique)))
+	w.Write(fmt.Appendf(nil, "Trimmed %d files (%d orphan PIDs removed, %d PIDs kept)", deleted, deleteUnique, keepUnique))
 }
 
 // handles notice fetch
@@ -510,8 +510,9 @@ func csp(next http.Handler) http.Handler {
 				"font-src 'self' https://fonts.gstatic.com "+cdnstr+"; "+
 				"img-src 'self' blob: data: "+cdnstr+"; "+
 				"media-src 'self' blob:; object-src 'self' blob:; "+
+				"frame-src 'self' blob:; "+
 				"connect-src 'self' blob: "+cdnstr+"; "+
-				"worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'")
+				"worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'self'")
 		next.ServeHTTP(w, r)
 	})
 }

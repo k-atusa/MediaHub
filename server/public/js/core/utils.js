@@ -367,104 +367,190 @@ export const ShowConfirmModal = (msg, title = 'Confirm', icon = 'help', confirmT
     });
 };
 
-// Floating download progress toast manager
+// Floating download progress widget manager (matches upload progress widget design)
+const DOWNLOAD_RING_RADIUS = 9;
+const DOWNLOAD_RING_CIRCUMFERENCE = 2 * Math.PI * DOWNLOAD_RING_RADIUS;
+
 export class DownloadProgressController {
     constructor(fileName) {
         this.fileName = fileName;
         this.el = null;
-        this.iconEl = null;
-        this.percentText = null;
-        this.statusText = null;
-        this.progressBar = null;
+        this.titleEl = null;
+        this.bodyEl = null;
+        this.chevronEl = null;
+        this.statusEl = null;
+        this.isComplete = false;
+        this.isHovered = false;
+        this.dismissTimer = null;
         this.create();
     }
 
-    create() { // create toast
+    getDashOffset(percent) {
+        const clamped = Math.max(0, Math.min(100, percent || 0));
+        return DOWNLOAD_RING_CIRCUMFERENCE * (1 - clamped / 100);
+    }
+
+    createProgressRingHtml(percent = 0) {
+        const offset = this.getDashOffset(percent);
+        return `
+            <div class="upload-progress-btn download-progress-ring" aria-hidden="true">
+                <svg class="progress-ring-svg" viewBox="0 0 24 24">
+                    <circle class="progress-ring-bg" cx="12" cy="12" r="${DOWNLOAD_RING_RADIUS}"></circle>
+                    <circle class="progress-ring-circle" cx="12" cy="12" r="${DOWNLOAD_RING_RADIUS}" style="stroke-dasharray: ${DOWNLOAD_RING_CIRCUMFERENCE}; stroke-dashoffset: ${offset};"></circle>
+                </svg>
+            </div>
+        `;
+    }
+
+    create() { // create floating widget matching uploadProgressWidget
         const existing = document.getElementById("mhDownloadToast");
         if (existing) existing.remove();
 
-        const toast = document.createElement("div");
-        toast.id = "mhDownloadToast";
-        toast.className = "download-progress-toast";
-        toast.innerHTML = `
-            <div class="download-toast-icon-wrap">
-                <span class="material-symbols-outlined download-toast-icon" id="mhDownloadToastIcon">downloading</span>
-            </div>
-            <div class="download-toast-body">
-                <div class="download-toast-header">
-                    <span class="download-toast-name" title="${EscapeHtml(this.fileName)}">${EscapeHtml(this.fileName)}</span>
-                    <span class="download-toast-percent" id="mhDownloadToastPercent">0%</span>
+        const info = GetFileIcon(this.fileName);
+        const widget = document.createElement("div");
+        widget.id = "mhDownloadToast";
+        widget.className = "upload-progress-widget";
+
+        // Avoid overlapping if upload progress widget is currently visible on desktop
+        const uploadWidget = document.getElementById("uploadProgressWidget");
+        if (uploadWidget && !uploadWidget.classList.contains("hidden") && window.innerWidth > 768) {
+            widget.classList.add("download-widget-offset");
+        }
+
+        widget.innerHTML = `
+            <div class="upload-widget-header" id="mhDownloadWidgetHeader">
+                <div class="upload-widget-title-group">
+                    <span class="upload-widget-title" id="mhDownloadWidgetTitle">Downloading 1 item...</span>
                 </div>
-                <div class="download-toast-meta" id="mhDownloadToastMeta">Preparing download…</div>
-                <div class="download-toast-bar-track">
-                    <div class="download-toast-bar-fill" id="mhDownloadToastFill" style="width: 0%;"></div>
+                <div class="upload-widget-actions">
+                    <button class="widget-action-btn" id="btnMinimizeDownloadWidget" type="button" title="Minimize / Expand">
+                        <span class="material-symbols-outlined" id="mhDownloadWidgetChevron">keyboard_arrow_down</span>
+                    </button>
+                    <button class="widget-action-btn" id="btnCloseDownloadWidget" type="button" title="Close">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+            </div>
+            <div class="upload-widget-body" id="mhDownloadWidgetBody">
+                <div class="upload-file-list">
+                    <div class="upload-file-item">
+                        <span class="material-symbols-outlined upload-item-type-icon" style="color: ${info.color};">${info.icon}</span>
+                        <span class="upload-item-name" title="${EscapeHtml(this.fileName)}">${EscapeHtml(this.fileName)}</span>
+                        <div class="upload-item-status" id="mhDownloadItemStatus">
+                            ${this.createProgressRingHtml(0)}
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
-        document.body.appendChild(toast);
+        document.body.appendChild(widget);
 
-        this.el = toast;
-        this.iconEl = document.getElementById("mhDownloadToastIcon");
-        this.percentText = document.getElementById("mhDownloadToastPercent");
-        this.statusText = document.getElementById("mhDownloadToastMeta");
-        this.progressBar = document.getElementById("mhDownloadToastFill");
+        this.el = widget;
+        this.titleEl = widget.querySelector("#mhDownloadWidgetTitle");
+        this.bodyEl = widget.querySelector("#mhDownloadWidgetBody");
+        this.chevronEl = widget.querySelector("#mhDownloadWidgetChevron");
+        this.statusEl = widget.querySelector("#mhDownloadItemStatus");
+
+        const headerEl = widget.querySelector("#mhDownloadWidgetHeader");
+        const btnMinimize = widget.querySelector("#btnMinimizeDownloadWidget");
+        const btnClose = widget.querySelector("#btnCloseDownloadWidget");
+
+        const toggleCollapse = () => {
+            if (!this.bodyEl) return;
+            const collapsed = this.bodyEl.classList.toggle("collapsed");
+            if (this.chevronEl) {
+                this.chevronEl.textContent = collapsed ? "keyboard_arrow_up" : "keyboard_arrow_down";
+            }
+        };
+
+        headerEl?.addEventListener("click", (e) => {
+            if (!e.target.closest("#btnCloseDownloadWidget")) toggleCollapse();
+        });
+        btnMinimize?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleCollapse();
+        });
+        btnClose?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.dismiss();
+        });
+
+        widget.addEventListener("mouseenter", () => {
+            this.isHovered = true;
+            clearTimeout(this.dismissTimer);
+        });
+        widget.addEventListener("mouseleave", () => {
+            this.isHovered = false;
+            if (this.isComplete && this.el) {
+                clearTimeout(this.dismissTimer);
+                this.dismissTimer = setTimeout(() => {
+                    if (!this.isHovered) this.dismiss();
+                }, 4000);
+            }
+        });
     }
 
-    update(progress) { // update progress bar and text
+    update(progress) { // update progress ring and header text
         if (!this.el) return;
-        const { phase, loaded, total, percent } = progress;
+        const { phase, percent } = progress;
 
         if (phase === 'downloading') { // downloading phase
             const p = Math.max(0, Math.min(100, percent || 0));
-            if (this.percentText) this.percentText.textContent = `${p}%`;
-            if (this.progressBar) this.progressBar.style.width = `${p}%`;
-            if (this.statusText) {
-                if (total > 0) {
-                    this.statusText.textContent = `Downloading • ${FormatBytes(loaded)} / ${FormatBytes(total)}`;
-                } else {
-                    this.statusText.textContent = `Downloading • ${FormatBytes(loaded)}`;
+            if (this.titleEl) this.titleEl.textContent = `Downloading 1 item (${p}%)...`;
+            if (this.statusEl) {
+                let circle = this.statusEl.querySelector(".progress-ring-circle");
+                if (!circle) {
+                    this.statusEl.innerHTML = this.createProgressRingHtml(p);
+                    circle = this.statusEl.querySelector(".progress-ring-circle");
+                }
+                if (circle) {
+                    circle.style.strokeDashoffset = `${this.getDashOffset(p)}`;
                 }
             }
 
         } else if (phase === 'decrypting') { // decrypting phase
-            if (this.iconEl) {
-                this.iconEl.textContent = 'lock_open';
+            if (this.titleEl) this.titleEl.textContent = "Decrypting file...";
+            if (this.statusEl) {
+                const circle = this.statusEl.querySelector(".progress-ring-circle");
+                if (circle) circle.style.strokeDashoffset = `${this.getDashOffset(100)}`;
             }
-            if (this.percentText) this.percentText.textContent = '100%';
-            if (this.progressBar) this.progressBar.style.width = '100%';
-            if (this.statusText) this.statusText.textContent = 'Decrypting file…';
 
         } else if (phase === 'complete') { // complete phase
-            if (this.iconEl) {
-                this.iconEl.textContent = 'check_circle';
-                this.iconEl.style.color = '#137333';
+            this.isComplete = true;
+            if (this.titleEl) this.titleEl.textContent = "1 download complete";
+            if (this.statusEl) {
+                this.statusEl.innerHTML = `<span class="material-symbols-outlined status-complete-icon">check_circle</span>`;
             }
-            if (this.percentText) this.percentText.textContent = 'Done';
-            if (this.progressBar) this.progressBar.style.width = '100%';
-            if (this.statusText) this.statusText.textContent = 'Download ready!';
-            setTimeout(() => this.dismiss(), 2000);
+            clearTimeout(this.dismissTimer);
+            this.dismissTimer = setTimeout(() => {
+                if (!this.isHovered) this.dismiss();
+            }, 7000);
         }
     }
 
     fail(err) { // failed to download
         if (!this.el) return;
-        if (this.iconEl) {
-            this.iconEl.textContent = 'error';
-            this.iconEl.style.color = 'var(--g-danger, #b3261e)';
+        this.isComplete = true;
+        if (this.titleEl) this.titleEl.textContent = "Download failed";
+        if (this.statusEl) {
+            this.statusEl.innerHTML = `<span class="material-symbols-outlined" style="font-size: 20px; color: var(--g-danger, #b3261e);" title="${EscapeHtml(err?.message || 'Download failed')}">error</span>`;
         }
-        if (this.percentText) this.percentText.textContent = 'Failed';
-        if (this.statusText) this.statusText.textContent = (err?.message || 'Download failed');
-        setTimeout(() => this.dismiss(), 4000);
+        clearTimeout(this.dismissTimer);
+        this.dismissTimer = setTimeout(() => {
+            if (!this.isHovered) this.dismiss();
+        }, 5000);
     }
 
-    dismiss() { // dismiss toast
+    dismiss() { // dismiss widget
+        clearTimeout(this.dismissTimer);
         if (this.el) {
-            this.el.style.opacity = '0';
-            this.el.style.transform = 'translate(-50%, 12px)';
+            const target = this.el;
+            this.el = null;
+            target.style.opacity = '0';
+            target.style.transform = 'translateY(100%)';
             setTimeout(() => {
-                this.el?.remove();
-                this.el = null;
-            }, 300);
+                target.remove();
+            }, 250);
         }
     }
 }
