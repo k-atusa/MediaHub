@@ -510,8 +510,9 @@ func csp(next http.Handler) http.Handler {
 				"font-src 'self' https://fonts.gstatic.com "+cdnstr+"; "+
 				"img-src 'self' blob: data: "+cdnstr+"; "+
 				"media-src 'self' blob:; object-src 'self' blob:; "+
+				"frame-src 'self' blob:; "+
 				"connect-src 'self' blob: "+cdnstr+"; "+
-				"worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'")
+				"worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'self'")
 		next.ServeHTTP(w, r)
 	})
 }
