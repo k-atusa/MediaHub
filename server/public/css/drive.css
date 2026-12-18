@@ -1230,6 +1230,8 @@
     object-fit: cover;
     background-color: var(--g-hover-bg);
     display: block;
+    margin: 0;
+    box-shadow: none;
 }
 
 /* Present file entries, thumbnails, or list layout. */
@@ -1369,6 +1371,8 @@
     display: none;
     grid-template-columns: minmax(200px, 1fr) 140px 48px;
     align-items: center;
+    width: 100%;
+    flex-shrink: 0;
     padding: 10px 16px;
     border-bottom: 1px solid var(--g-border);
     font-size: 13px;
@@ -1398,6 +1402,8 @@
     display: grid;
     grid-template-columns: minmax(200px, 1fr) 140px 48px;
     align-items: center;
+    width: 100%;
+    flex-shrink: 0;
     height: 48px;
     padding: 0 16px;
     border: none;
@@ -1420,7 +1426,9 @@
 .media-grid.list-view .list-col-name {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 12px;
+    min-width: 0;
     overflow: hidden;
     padding-right: 12px;
 }
@@ -1433,18 +1441,26 @@
     border-radius: 4px;
     object-fit: cover;
     flex-shrink: 0;
-    background-color: transparent;
+    display: block;
+    margin: 0;
+    box-shadow: none;
+    overflow: hidden;
+    font-size: 0;
+    background-color: var(--g-hover-bg);
 }
 
 /* Present file entries, thumbnails, or list layout. */
 .media-grid.view-details .file-title,
 .media-grid.list-view .file-title {
+    flex: 1;
+    min-width: 0;
     border-top: none;
     background-color: transparent;
     padding: 0;
     font-size: 13.5px;
     font-weight: 400;
     color: var(--g-text-main);
+    text-align: left;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1463,12 +1479,20 @@
 }
 
 /* Present file entries, thumbnails, or list layout. */
+.list-header-name,
 .list-header-size {
     display: flex;
     align-items: center;
+    min-width: 0;
+    text-align: left;
     font-size: 13px;
     font-weight: 500;
     color: var(--g-text-muted);
+}
+
+/* Align Name header with file-title (22px thumb + 12px gap). */
+.list-header-name {
+    padding-left: 34px;
 }
 
 /* Present file entries, thumbnails, or list layout. */
@@ -1927,14 +1951,14 @@
 
     /* Present file entries, thumbnails, or list layout. */
     .list-view-header {
-        grid-template-columns: 1fr 80px 36px;
+        grid-template-columns: minmax(0, 1fr) 80px 36px;
         gap: 8px;
     }
 
     /* Present file entries, thumbnails, or list layout. */
     .media-grid.view-details .media-card,
     .media-grid.list-view .media-card {
-        grid-template-columns: 1fr 80px 36px;
+        grid-template-columns: minmax(0, 1fr) 80px 36px;
         gap: 8px;
     }
 

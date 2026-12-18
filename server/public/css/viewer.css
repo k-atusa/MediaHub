@@ -207,8 +207,8 @@ body {
 }
 
 /* Define the layout or appearance of this UI element. */
-video,
-img {
+:where(#view-viewer) video,
+:where(#view-viewer) img {
     max-width: 90vw;
     max-height: 84vh;
     width: auto;
@@ -221,7 +221,7 @@ img {
 }
 
 /* Define the layout or appearance of this UI element. */
-iframe {
+:where(#view-viewer) iframe {
     width: 90vw;
     height: 84vh;
     border: none;
@@ -231,7 +231,7 @@ iframe {
 }
 
 /* Define the layout or appearance of this UI element. */
-textarea {
+:where(#view-viewer) textarea {
     width: 90vw;
     height: 84vh;
     background-color: var(--preview-topbar);
@@ -249,7 +249,7 @@ textarea {
 }
 
 /* Style the corresponding interactive or UI state. */
-textarea:focus {
+:where(#view-viewer) textarea:focus {
     border-color: var(--preview-primary);
 }
 
@@ -762,10 +762,10 @@ textarea:focus {
     }
 
     /* Define the layout or appearance of this UI element. */
-    video,
-    img,
-    iframe,
-    textarea {
+    :where(#view-viewer) video,
+    :where(#view-viewer) img,
+    :where(#view-viewer) iframe,
+    :where(#view-viewer) textarea {
         max-width: 96vw;
         max-height: 80vh;
     }

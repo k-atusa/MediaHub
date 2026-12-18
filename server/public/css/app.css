@@ -1201,111 +1201,22 @@ dialog::backdrop {
 }
 
 /* ==========================================================================
-   DOWNLOAD PROGRESS TOAST
-   Used by: js/views/viewer.js, js/views/drive.js
+   DOWNLOAD PROGRESS WIDGET OVERRIDES
+   Used by: js/core/utils.js, js/views/viewer.js, js/views/drive.js
    ========================================================================== */
 
-/* Present file transfer status and progress controls. */
-.download-progress-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 3000;
-    background-color: var(--g-surface, #ffffff);
-    color: var(--g-text-main, #1f1f1f);
-    border: 1px solid var(--g-border, #dadce0);
-    border-radius: 12px;
-    padding: 8px 14px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 360px;
-    max-width: calc(100vw - 32px);
-    box-sizing: border-box;
-    transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1), opacity 0.2s ease;
-    animation: gDriveSlideUp 0.25s cubic-bezier(0, 0, 0.2, 1);
+/* Keep download widget above media viewer layers while sharing upload widget design. */
+#mhDownloadToast {
+    z-index: 2500;
 }
 
-/* Present a transient transfer status notification. */
-.download-toast-icon-wrap {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background-color: var(--g-hover-bg, rgba(0, 0, 0, 0.05));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+/* Offset horizontally on desktop when upload progress widget is also visible. */
+#mhDownloadToast.download-widget-offset {
+    right: 400px;
 }
 
-/* Present a transient transfer status notification. */
-.download-toast-icon {
-    font-size: 18px;
-    color: var(--g-primary-blue, #0b57d0);
-}
-
-/* Present a transient transfer status notification. */
-.download-toast-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-/* Arrange the relevant screen header and controls. */
-.download-toast-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    line-height: 1.2;
-}
-
-/* Present a transient transfer status notification. */
-.download-toast-name {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--g-text-main, #1f1f1f);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Present a transient transfer status notification. */
-.download-toast-percent {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--g-primary-blue, #0b57d0);
-    flex-shrink: 0;
-}
-
-/* Present a transient transfer status notification. */
-.download-toast-meta {
-    font-size: 11.5px;
-    color: var(--g-text-muted, #5f6368);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.2;
-}
-
-/* Present a transient transfer status notification. */
-.download-toast-bar-track {
-    width: 100%;
-    height: 3px;
-    border-radius: 2px;
-    background-color: var(--g-border-subtle, rgba(0, 0, 0, 0.08));
-    overflow: hidden;
-    margin-top: 3px;
-}
-
-/* Present a transient transfer status notification. */
-.download-toast-bar-fill {
-    height: 100%;
-    background-color: var(--g-primary-blue, #0b57d0);
-    border-radius: 2px;
-    transition: width 0.15s ease-out;
+/* Non-interactive circular progress ring for downloads. */
+.upload-progress-btn.download-progress-ring {
+    cursor: default;
+    pointer-events: none;
 }
